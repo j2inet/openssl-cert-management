@@ -1,0 +1,103 @@
+# =====================================================================
+#  purpledoor3.cnf
+#  OpenSSL configuration for the "purple door 3" private PKI:
+#    - Root certificate authority (key + self-signed certificate)
+#    - HTTPS server certificate (TLS server authentication)
+#    - Client certificate for mutual TLS (TLS client authentication)
+#
+#  Requires OpenSSL 3.0 or later (uses "openssl req -section").
+# =====================================================================
+
+
+# ---------------------------------------------------------------------
+#  Root CA request  (openssl req -section root_req ...)
+# ---------------------------------------------------------------------
+[ root_req ]
+default_bits        = 4096
+default_md          = sha256
+prompt              = no
+string_mask         = utf8only
+distinguished_name  = root_dn
+x509_extensions     = v3_root
+
+[ root_dn ]
+O   = purple door 3
+OU  = Certificate Authority
+CN  = purple door 3 Root CA
+
+
+# ---------------------------------------------------------------------
+#  HTTPS server request  (openssl req -section server_req ...)
+# ---------------------------------------------------------------------
+[ server_req ]
+default_bits        = 2048
+default_md          = sha256
+prompt              = no
+string_mask         = utf8only
+distinguished_name  = server_dn
+req_extensions      = server_req_ext
+
+[ server_dn ]
+O   = purple door 3
+OU  = Web Services
+CN  = purpledoor3.net
+
+# Extensions placed in the CSR itself (informational; the CA applies
+# v3_server below when it signs).
+[ server_req_ext ]
+subjectAltName      = @server_alt_names
+
+
+# ---------------------------------------------------------------------
+#  Mutual TLS client request  (openssl req -section client_req ...)
+# ---------------------------------------------------------------------
+[ client_req ]
+default_bits        = 2048
+default_md          = sha256
+prompt              = no
+string_mask         = utf8only
+distinguished_name  = client_dn
+
+[ client_dn ]
+O   = purple door 3
+OU  = Clients
+CN  = purple door 3 mTLS Client
+
+
+# =====================================================================
+#  Certificate extensions
+# =====================================================================
+
+# Root CA: may sign end-entity certificates only (pathlen:0 means no
+# intermediate CAs below it).
+[ v3_root ]
+subjectKeyIdentifier    = hash
+authorityKeyIdentifier  = keyid:always,issuer
+basicConstraints        = critical, CA:true, pathlen:0
+keyUsage                = critical, keyCertSign, cRLSign
+
+# HTTPS server certificate.
+[ v3_server ]
+subjectKeyIdentifier    = hash
+authorityKeyIdentifier  = keyid,issuer
+basicConstraints        = critical, CA:false
+keyUsage                = critical, digitalSignature, keyEncipherment
+extendedKeyUsage        = serverAuth
+subjectAltName          = @server_alt_names
+
+[ server_alt_names ]
+DNS.1   = purpledoor3.net
+DNS.2   = www.purpledoor3.net
+DNS.3   = *.purpledoor3.net
+IP.1    = 192.168.1.8
+
+# Mutual TLS client certificate.
+# email:copy copies the subject's emailAddress (if any) into the
+# Subject Alternative Name, where most software looks for it.
+[ v3_client ]
+subjectKeyIdentifier    = hash
+authorityKeyIdentifier  = keyid,issuer
+basicConstraints        = critical, CA:false
+keyUsage                = critical, digitalSignature, keyEncipherment
+extendedKeyUsage        = clientAuth
+subjectAltName          = email:copy
