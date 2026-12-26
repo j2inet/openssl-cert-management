@@ -29,6 +29,11 @@ if defined CNF (
 
 SET certfolder=certificates-%CNF%
 
+
+if /i "%~1"=="person" goto :person
+if not "%~1"=="" goto :usage
+
+
 if not exist "%certfolder%\" (
     mkdir "%certfolder%"
 ) else (
@@ -142,6 +147,66 @@ echo %ANSI_RESET%
 @echo %ANSI_GREEN%PCKS#12 Cert for Windows:       %ANSI_WHITE%%certfolder%\client.p12
 echo %ANSI_RESET%
 goto :eof
+
+:person
+set "PNAME=%~2"
+set "PEMAIL=%~3"
+if "%PNAME%"=="" goto :usage
+if "%PEMAIL%"=="" goto :usage
+if not "%~4"=="" goto :usage
+
+REM  The email address must contain an @.
+if "%PEMAIL:@=%"=="%PEMAIL%" goto :bad_email
+
+if not exist  %certfolder%\root-ca.key goto :no_ca
+if not exist  %certfolder%\root-ca.crt goto :no_ca
+
+set "BASE=%PEMAIL:@=_%"
+if exist "%BASE%.crt" goto :person_exists
+if exist "%BASE%.key" goto :person_exists
+
+@echo Creating user key
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "%certfolder%\%BASE%.key" || goto :error
+@echo creating user signing request
+openssl req -config %CNF% -section client_req -new -key "%certfolder%\%BASE%.key" -subj "/O=%ORG%/OU=Clients/CN=%PNAME%/emailAddress=%PEMAIL%" -out "%certfolder%\%BASE%.csr" || goto :error
+@echo creating user certificate
+openssl x509 -req -in "%certfolder%\%BASE%.csr" -CA %certfolder%\root-ca.crt -CAkey %certfolder%\root-ca.key -CAserial %certfolder%\root-ca.srl -CAcreateserial -days 365 -sha256 -extfile %CNF% -extensions v3_client -out "%certfolder%\%BASE%.crt" || goto :error
+@echo creating PKCS12 certificate
+openssl pkcs12 -export -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -inkey "%certfolder%\%BASE%.key" -in "%certfolder%\%BASE%.crt" -certfile %certfolder%\root-ca.crt -name "%PNAME%" -out "%certfolder%\%BASE%.p12" || goto :error
+
+openssl verify -CAfile %certfolder%\root-ca.crt "%certfolder%\%BASE%.crt" || goto 
+
+
+
+goto :eof
+
+:usage
+echo Usage:
+echo   make-certs.cmd                                    First-time setup
+echo   make-certs.cmd person "Full Name" email@domain    Certificate for one person
+exit /b 1
+
+:bad_email
+echo "%PEMAIL%" does not look like an email address.
+exit /b 1
+
+:no_ca
+echo Root CA not found. Run make-certs.cmd with no arguments first.
+exit /b 1
+
+:ca_exists
+echo root-ca.key already exists. Running setup again would replace your root CA
+echo and invalidate every certificate it has issued. Move it away first if
+echo that is really what you want.
+exit /b 1
+
+:person_exists
+echo %BASE%.crt or %BASE%.key already exists. Delete or move them first to reissue.
+exit /b 1
+
+
+goto :eof
+
 
 :error
 echo %ANSI_RESET%
