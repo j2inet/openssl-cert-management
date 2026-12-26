@@ -165,17 +165,22 @@ set "BASE=%PEMAIL:@=_%"
 if exist "%BASE%.crt" goto :person_exists
 if exist "%BASE%.key" goto :person_exists
 
-@echo Creating user key
+@echo %ANSI_PURPLE%Creating user key%ANSI_RESET%
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "%certfolder%\%BASE%.key" || goto :error
-@echo creating user signing request
+@echo %ANSI_PURPLR%creating user signing request%ANSI_RESET%
 openssl req -config %CNF% -section client_req -new -key "%certfolder%\%BASE%.key" -subj "/O=%ORG%/OU=Clients/CN=%PNAME%/emailAddress=%PEMAIL%" -out "%certfolder%\%BASE%.csr" || goto :error
-@echo creating user certificate
+@echo %ANSI_PURPLE%creating user certificate%ANSI_RESET%
 openssl x509 -req -in "%certfolder%\%BASE%.csr" -CA %certfolder%\root-ca.crt -CAkey %certfolder%\root-ca.key -CAserial %certfolder%\root-ca.srl -CAcreateserial -days 365 -sha256 -extfile %CNF% -extensions v3_client -out "%certfolder%\%BASE%.crt" || goto :error
-@echo creating PKCS12 certificate
+@echo %ANSI_PURPLE%creating PKCS12 certificate%ANSI_RESET%
 openssl pkcs12 -export -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -inkey "%certfolder%\%BASE%.key" -in "%certfolder%\%BASE%.crt" -certfile %certfolder%\root-ca.crt -name "%PNAME%" -out "%certfolder%\%BASE%.p12" || goto :error
 
 openssl verify -CAfile %certfolder%\root-ca.crt "%certfolder%\%BASE%.crt" || goto 
 
+@echo  %ANSI_GREEN%User key file:                    %ANSI_BLUE%"%certfolder%\%BASE%.key" 
+@echo  %ANSI_GREEN%User certificate signing request: %ANSI_BLUE%"%certfolder%\%BASE%.csr"
+@echo  %ANSI_GREEN%User certificate                : %ANSI_BLUE%"%certfolder%\%BASE%.crt"
+@echo  %ANSI_GREEN%User PKCS#12                    : %ANSI_BLUE%"%certfolder%\%BASE%.p12" 
+@echo %ANSI_RESET%
 
 
 goto :eof
