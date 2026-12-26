@@ -17,6 +17,9 @@ SET ANSI_BLUE=%ESC%[36m
 set ANSI_WHITE=%ESC%[37m
 
 
+
+
+
 if defined CNF (
     @echo CNF already set to %CNF% 
 ) else (
@@ -94,11 +97,11 @@ copy /b %certfolder%\server.crt + %certfolder%\root-ca.crt %certfolder%\server-c
 REM ---------------------------------------------------------------------
 REM  3. Mutual TLS client certificate
 REM ---------------------------------------------------------------------
-@echo "making client certificate"
+@echo "making client certificate keys"
 echo %ANSI_BLUE%
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out %certfolder%\client.key || goto :error
 echo %ANSI_RESET%
-@echo "making client certificate"
+@echo "making client certificate signing request"
 echo %ANSI_GREEN%
 openssl req -config %CNF% -section client_req -new -key %certfolder%\client.key -out %certfolder%\client.csr || goto :error
 echo %ANSI_RESET%
@@ -126,6 +129,18 @@ openssl x509 -in %certfolder%\server.crt -noout -ext subjectAltName,extendedKeyU
 
 echo.
 echo Done.
+echo %ANSI_RESET%
+@echo %ANSI_GREEN%Root Key Files:                 %ANSI_WHITE%%certfolder%\root-ca.key 
+@echo %ANSI_GREEN%Root self signed certificate:   %ANSI_WHITE%%certfolder%\root-ca.crt
+@echo %ANSI_GREEN%Server key:                     %ANSI_WHITE%%certfolder%\server.key 
+@echo %ANSI_GREEN%Server signing request:         %ANSI_WHITE%%certfolder%\server.csr
+@echo %ANSI_GREEN%Server certificate root signed: %ANSI_WHITE%%certfolder%\server.crt 
+@echo %ANSI_GREEN%Chained Certificate:            %ANSI_WHITE%%certfolder%\server-chain.crt 
+@echo %ANSI_GREEN%Client certificate keys:        %ANSI_WHITE%%certfolder%\client.key
+@echo %ANSI_GREEN%Client certificate request:     %ANSI_WHITE%%certfolder%\client.csr
+@echo %ANSI_GREEN%Client Certificate:             %ANSI_WHITE%%certFolder%\client.crt 
+@echo %ANSI_GREEN%PCKS#12 Cert for Windows:       %ANSI_WHITE%%certfolder%\client.p12
+echo %ANSI_RESET%
 goto :eof
 
 :error
@@ -143,3 +158,5 @@ REM
 REM  Client:
 REM    openssl s_client -connect 192.168.1.8:4433 -servername www.purpledoor3.net -CAfile root-ca.crt -cert client.crt -key client.key
 REM =====================================================================
+
+
