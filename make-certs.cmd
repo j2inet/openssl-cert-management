@@ -95,7 +95,7 @@ REM  Self-signed root certificate, valid 10 years.
 
 @echo Creating root-ca.crt (Certificate)
 echo %ANSI_BLUE%
-openssl req -config "%CNF%" -section root_req -new -x509 -key "%certfolder%\root-ca.key" -days 3650 -sha256 -extensions v3_root -passin env:rootPhrase -out "%certfolder%\root-ca.crt" || goto :error
+openssl req -config "%CNF%.cnf" -section root_req -new -x509 -key "%certfolder%\root-ca.key" -days 3650 -sha256 -extensions v3_root -passin env:rootPhrase -out "%certfolder%\root-ca.crt" || goto :error
 
 
 REM ---------------------------------------------------------------------
@@ -108,12 +108,12 @@ echo.
 @echo %ANSI_GREEN%Creating a server key (%ANSI_BLUE%server.key%ANSI_GREEN%) %ANSI_BLUE%
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -aes-256-cbc -pass env:serverPhrase -out "%certfolder%\server.key" || goto :error
 echo %ANSI_GREEN%
-openssl req -config "%CNF%" -section server_req -new -key "%certfolder%\server.key" -passin env:serverPhrase -out "%certfolder%\server.csr" || goto :error
+openssl req -config "%CNF%.cnf" -section server_req -new -key "%certfolder%\server.key" -passin env:serverPhrase -out "%certfolder%\server.csr" || goto :error
 echo %ANSI_RESET%
 @echo Signing server certificate for 397 days
 REM  Signed by the root CA. 397 days keeps it within browser/Apple limits.
 echo %ANSI_BLUE%
-openssl x509 -req -in "%certfolder%\server.csr" -CA "%certfolder%\root-ca.crt" -CAkey "%certfolder%\root-ca.key" -CAserial "%certfolder%\root-ca.srl" -CAcreateserial -days 397 -sha256 -extfile "%CNF%" -extensions v3_server -passin env:rootPhrase -out "%certfolder%\server.crt" || goto :error
+openssl x509 -req -in "%certfolder%\server.csr" -CA "%certfolder%\root-ca.crt" -CAkey "%certfolder%\root-ca.key" -CAserial "%certfolder%\root-ca.srl" -CAcreateserial -days 397 -sha256 -extfile "%CNF%.cnf" -extensions v3_server -passin env:rootPhrase -out "%certfolder%\server.crt" || goto :error
 echo %ANSI_RESET%
 @echo Creating certificate chain
 REM  Certificate chain file for web servers that want leaf + CA together.
@@ -128,12 +128,12 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "%certfolder%\
 echo %ANSI_RESET%
 @echo Making client certificate signing request
 echo %ANSI_GREEN%
-openssl req -config "%CNF%" -section client_req -new -key "%certfolder%\client.key" -out "%certfolder%\client.csr" || goto :error
+openssl req -config "%CNF%.cnf" -section client_req -new -key "%certfolder%\client.key" -out "%certfolder%\client.csr" || goto :error
 echo %ANSI_RESET%
 @echo Signing client certificate for 365 days
 echo.
 echo %ANSI_BLUE%
-openssl x509 -req -in "%certfolder%\client.csr" -CA "%certfolder%\root-ca.crt" -CAkey "%certfolder%\root-ca.key" -CAserial "%certfolder%\root-ca.srl" -days 365 -sha256 -extfile "%CNF%" -extensions v3_client -passin env:rootPhrase -out "%certfolder%\client.crt" || goto :error
+openssl x509 -req -in "%certfolder%\client.csr" -CA "%certfolder%\root-ca.crt" -CAkey "%certfolder%\root-ca.key" -CAserial "%certfolder%\root-ca.srl" -days 365 -sha256 -extfile "%CNF%.cnf" -extensions v3_client -passin env:rootPhrase -out "%certfolder%\client.crt" || goto :error
 echo %ANSI_RESET%
 REM  PKCS#12 bundle for importing into browsers / Windows certificate store
 REM  (you will be asked for an export password). 3DES/SHA-1 is used so that
@@ -189,9 +189,9 @@ if exist "%certfolder%\%BASE%.key" goto :person_exists
 @echo %ANSI_PURPLE%Creating user key%ANSI_RESET%
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "%certfolder%\%BASE%.key" || goto :error
 @echo %ANSI_PURPLE%Creating user signing request%ANSI_RESET%
-openssl req -config "%CNF%" -section client_req -new -key "%certfolder%\%BASE%.key" -subj "/O=%ORG%/OU=Clients/CN=%PNAME%/emailAddress=%PEMAIL%" -out "%certfolder%\%BASE%.csr" || goto :error
+openssl req -config "%CNF%.cnf" -section client_req -new -key "%certfolder%\%BASE%.key" -subj "/O=%ORG%/OU=Clients/CN=%PNAME%/emailAddress=%PEMAIL%" -out "%certfolder%\%BASE%.csr" || goto :error
 @echo %ANSI_PURPLE%Creating user certificate (enter the root CA passphrase)%ANSI_RESET%
-openssl x509 -req -in "%certfolder%\%BASE%.csr" -CA "%certfolder%\root-ca.crt" -CAkey "%certfolder%\root-ca.key" -CAserial "%certfolder%\root-ca.srl" -CAcreateserial -days 365 -sha256 -extfile "%CNF%" -extensions v3_client -out "%certfolder%\%BASE%.crt" || goto :error
+openssl x509 -req -in "%certfolder%\%BASE%.csr" -CA "%certfolder%\root-ca.crt" -CAkey "%certfolder%\root-ca.key" -CAserial "%certfolder%\root-ca.srl" -CAcreateserial -days 365 -sha256 -extfile "%CNF%.cnf" -extensions v3_client -out "%certfolder%\%BASE%.crt" || goto :error
 @echo %ANSI_PURPLE%Creating PKCS#12 bundle (choose an export password)%ANSI_RESET%
 openssl pkcs12 -export -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -inkey "%certfolder%\%BASE%.key" -in "%certfolder%\%BASE%.crt" -certfile "%certfolder%\root-ca.crt" -name "%PNAME%" -out "%certfolder%\%BASE%.p12" || goto :error
 
