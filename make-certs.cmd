@@ -34,8 +34,8 @@ if defined CNF (
     @echo Setting CNF to purpledoor3.cnf
 )
 
-if not exist "%CNF%" (
-    echo %ANSI_RED%%CNF% not found in the current folder.%ANSI_RESET%
+if not exist "%CNF%.cnf" (
+    echo %ANSI_RED%The configuration [%CNF%] not found in the current folder.%ANSI_RESET%
     exit /b 1
 )
 
